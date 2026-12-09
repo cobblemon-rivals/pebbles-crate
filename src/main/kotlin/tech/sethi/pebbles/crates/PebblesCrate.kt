@@ -3,6 +3,7 @@ package tech.sethi.pebbles.crates
 import net.fabricmc.api.ModInitializer
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents
+import net.fabricmc.loader.api.FabricLoader
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents
 import net.fabricmc.fabric.api.event.player.UseBlockCallback
@@ -31,6 +32,7 @@ import tech.sethi.pebbles.crates.lootcrates.BlacklistConfigManager
 import tech.sethi.pebbles.crates.lootcrates.CrateConfigManager
 import tech.sethi.pebbles.crates.lootcrates.CrateDataManager
 import tech.sethi.pebbles.crates.lootcrates.CrateEventHandler
+import tech.sethi.pebbles.crates.lootcrates.CrateOdds
 import tech.sethi.pebbles.crates.particles.CrateParticles
 import tech.sethi.pebbles.crates.screenhandlers.PrizeDisplayScreenHandlerFactory
 import tech.sethi.pebbles.crates.util.*
@@ -130,8 +132,8 @@ object PebblesCrate : ModInitializer {
 
                         if (crateEventHandler.canOpenCrate()) {
                             heldStack.decrement(1)
-                            val finalPrize = crateEventHandler.weightedRandomSelection(crateConfig.prize)
-                            crateEventHandler.showPrizesAnimation(finalPrize)
+                            val pick = CrateOdds.pick(player.uuid, crateConfig) { crateEventHandler.weightedRandomSelection(it) }
+                            crateEventHandler.showPrizesAnimation(pick.prize, pick.milestoneCommands)
                             crateEventHandler.updatePlayerCooldown()
                         }
 
@@ -207,6 +209,12 @@ object PebblesCrate : ModInitializer {
         ServerLifecycleEvents.SERVER_STARTING.register { server ->
             this.server = server
             nbtOps = server!!.registryManager.getOps(NbtOps.INSTANCE)
+        }
+
+        ServerLifecycleEvents.SERVER_STOPPED.register { CrateOdds.flush() }
+
+        if (FabricLoader.getInstance().isModLoaded("placeholder-api")) {
+            CratePlaceholders.register()
         }
     }
 

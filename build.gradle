@@ -12,6 +12,7 @@ group = project.maven_group
 
 repositories {
     mavenCentral()
+    maven { url 'https://maven.nucleoid.xyz/' }
 }
 
 loom {
@@ -44,6 +45,7 @@ dependencies {
     include "net.kyori:adventure-api:4.17.0"
 
     compileOnly 'net.luckperms:api:5.4'
+    modCompileOnly 'eu.pb4:placeholder-api:2.4.2+1.21'
 }
 
 processResources {

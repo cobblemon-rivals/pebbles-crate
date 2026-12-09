@@ -70,6 +70,9 @@ data class CrateConfig(
     val crateKey: CrateKey,
     val screenName: String? = null,
     var prize: List<Prize>,
+    val pity: Pity? = null,
+    val maxStreak: Int? = null,
+    val milestones: List<Milestone>? = null,
 )
 
 data class CrateKey(

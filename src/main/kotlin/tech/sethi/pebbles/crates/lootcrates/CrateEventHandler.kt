@@ -145,7 +145,7 @@ class CrateEventHandler(
 
 
 
-    fun showPrizesAnimation(finalPrize: Prize) {
+    fun showPrizesAnimation(finalPrize: Prize, extraCommands: List<String> = emptyList()) {
         if (world is ServerWorld) {
             val currentTime = System.currentTimeMillis()
             val lastCrateOpenTime = playerCooldowns[player.uuid] ?: 0L
@@ -176,7 +176,7 @@ class CrateEventHandler(
                 revealPrize(finalPrize, true)
                 spawnFloatingItem(finalPrize) // Display the final prize as a floating item
 
-                for (command in finalPrize.commands) {
+                for (command in finalPrize.commands + extraCommands) {
                     val cmd = command.replace("{player_name}", player.name.string)
                     try {
                         val parseResults: ParseResults<ServerCommandSource> =
