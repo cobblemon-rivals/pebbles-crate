@@ -116,55 +116,7 @@ class CrateInventory(crateItems: List<Prize>, currentPage: Int, rows: Int = 6) :
 
         val totalWeight = crateItems.sumOf { it.chance }
         for (index in startIndex until endIndex) {
-            val prize = crateItems[index]
-            var itemStack = ItemStack(Registries.ITEM.get(Identifier.tryParse(prize.material)), prize.amount)
-            val parsedName = ParseableName(prize.name).returnMessageAsStyledText()
-
-            val chance = prize.chance.toDouble() / totalWeight.toDouble() * 100
-            val roundedChance = String.format("%.2f", chance)
-
-            if (prize.nbt != null) {
-                val parsedNbt = StringNbtReader.parse(prize.nbt)
-
-                val isLegacy = parsedNbt.keys.any { !CrateEventHandler.NAMESPACED_KEY_PATTERN.matches(it) }
-                if (isLegacy) {
-                    val legacyNbt = NbtCompound().apply {
-                        putString("id", itemStack.registryEntry.idAsString)
-                        putInt("Count", prize.amount)
-                        put("tag", parsedNbt)
-                    }
-
-                    val updatedNbt = server?.dataFixer?.update(
-                        TypeReferences.ITEM_STACK,
-                        Dynamic(PebblesCrate.nbtOps, legacyNbt),
-                        3700,
-                        SharedConstants.getGameVersion().saveVersion.id
-                    )?.value
-
-                    itemStack = ItemStack.CODEC.parse(PebblesCrate.nbtOps, updatedNbt).result().orElse(ItemStack.EMPTY)
-                } else {
-                    val updatedNbt =
-                        ComponentChanges.CODEC.parse(PebblesCrate.nbtOps, StringNbtReader.parse(prize.nbt)).result()
-                            .orElse(null)
-                    itemStack.applyChanges(updatedNbt)
-                    itemStack.count = prize.amount
-                }
-            }
-
-            if (prize.lore != null) {
-                val lore = prize.lore
-                val parsedPrizeLore = lore.map {
-                    val message = it.replace("{chance}", roundedChance).replace("{prize_name}", prize.name)
-                    ParseableMessage(message, prizeName = prize.name).returnMessageAsStyledText()
-                }
-                setLore(itemStack, parsedPrizeLore)
-            } else {
-                setLore(itemStack, listOf(Text.of("Chance: ${roundedChance}%")))
-            }
-
-            setStack(index - startIndex, itemStack.apply {
-                set(DataComponentTypes.CUSTOM_NAME, parsedName)
-            })
+            setStack(index - startIndex, prizeStack(crateItems[index], totalWeight))
         }
 
         if (size() < 54) return
@@ -186,4 +138,54 @@ class CrateInventory(crateItems: List<Prize>, currentPage: Int, rows: Int = 6) :
             setStack(53, ItemStack(Items.ARROW).apply { set(DataComponentTypes.CUSTOM_NAME, Text.of("Next")) })
         }
     }
+}
+
+fun buildStack(material: String, amount: Int, nbt: String?): ItemStack {
+    var itemStack = ItemStack(Registries.ITEM.get(Identifier.tryParse(material)), amount)
+    if (nbt == null) return itemStack
+
+    val parsedNbt = StringNbtReader.parse(nbt)
+    val isLegacy = parsedNbt.keys.any { !CrateEventHandler.NAMESPACED_KEY_PATTERN.matches(it) }
+    if (isLegacy) {
+        val legacyNbt = NbtCompound().apply {
+            putString("id", itemStack.registryEntry.idAsString)
+            putInt("Count", amount)
+            put("tag", parsedNbt)
+        }
+
+        val updatedNbt = server?.dataFixer?.update(
+            TypeReferences.ITEM_STACK,
+            Dynamic(PebblesCrate.nbtOps, legacyNbt),
+            3700,
+            SharedConstants.getGameVersion().saveVersion.id
+        )?.value
+
+        itemStack = ItemStack.CODEC.parse(PebblesCrate.nbtOps, updatedNbt).result().orElse(ItemStack.EMPTY)
+    } else {
+        val updatedNbt = ComponentChanges.CODEC.parse(PebblesCrate.nbtOps, StringNbtReader.parse(nbt)).result().orElse(null)
+        itemStack.applyChanges(updatedNbt)
+        itemStack.count = amount
+    }
+    return itemStack
+}
+
+fun prizeStack(prize: Prize, totalWeight: Int): ItemStack {
+    val itemStack = buildStack(prize.material, prize.amount, prize.nbt)
+    val parsedName = ParseableName(prize.name).returnMessageAsStyledText()
+
+    val chance = prize.chance.toDouble() / totalWeight.toDouble() * 100
+    val roundedChance = String.format("%.2f", chance)
+
+    if (prize.lore != null) {
+        val parsedPrizeLore = prize.lore.map {
+            val message = it.replace("{chance}", roundedChance).replace("{prize_name}", prize.name)
+            ParseableMessage(message, prizeName = prize.name).returnMessageAsStyledText()
+        }
+        setLore(itemStack, parsedPrizeLore)
+    } else {
+        setLore(itemStack, listOf(Text.of("Chance: ${roundedChance}%")))
+    }
+
+    itemStack.set(DataComponentTypes.CUSTOM_NAME, parsedName)
+    return itemStack
 }

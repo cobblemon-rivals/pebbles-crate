@@ -34,6 +34,7 @@ import tech.sethi.pebbles.crates.lootcrates.CrateDataManager
 import tech.sethi.pebbles.crates.lootcrates.CrateEventHandler
 import tech.sethi.pebbles.crates.lootcrates.CrateOdds
 import tech.sethi.pebbles.crates.particles.CrateParticles
+import tech.sethi.pebbles.crates.screenhandlers.PreviewPagesScreenHandlerFactory
 import tech.sethi.pebbles.crates.screenhandlers.PrizeDisplayScreenHandlerFactory
 import tech.sethi.pebbles.crates.util.*
 import tech.sethi.pebbles.crates.commands.CrateCommand
@@ -141,10 +142,12 @@ object PebblesCrate : ModInitializer {
                         // Floating item will be spawned in the CrateEventHandler's init block
                     } else {
                         // Open crate preview GUI
+                        val preview = crateConfig.preview?.takeIf { !it.pages.isNullOrEmpty() }
                         player.openHandledScreen(
-                            PrizeDisplayScreenHandlerFactory(
-                                ParseableName("$crateName").returnMessageAsStyledText(), crateConfig
-                            )
+                            preview?.let { PreviewPagesScreenHandlerFactory(crateConfig, it) }
+                                ?: PrizeDisplayScreenHandlerFactory(
+                                    ParseableName("$crateName").returnMessageAsStyledText(), crateConfig
+                                )
                         )
                     }
                     return@UseBlockCallback ActionResult.SUCCESS

@@ -73,6 +73,31 @@ data class CrateConfig(
     val pity: Pity? = null,
     val maxStreak: Int? = null,
     val milestones: List<Milestone>? = null,
+    val preview: Preview? = null,
+)
+
+data class Preview(
+    val rows: Int? = null,
+    val pages: List<PreviewPage>? = null,
+)
+
+data class PreviewPage(
+    val title: String? = null,
+    val tab: PreviewItem? = null,
+    val prizes: List<PreviewPrize>? = null,
+)
+
+data class PreviewItem(
+    val slot: Int,
+    val material: String,
+    val nbt: String? = null,
+    val name: String,
+    val lore: List<String>? = null,
+)
+
+data class PreviewPrize(
+    val name: String,
+    val slot: Int,
 )
 
 data class CrateKey(
